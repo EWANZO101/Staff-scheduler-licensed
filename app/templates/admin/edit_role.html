@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Role - Staff Scheduler{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="{{ url_for('admin.roles') }}" class="inline-flex items-center text-gray-400 hover:text-gray-200 mb-4">
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+        </svg>
+        Back to Roles
+    </a>
+    <h1 class="text-2xl font-bold text-gray-100">Edit Role: {{ role.name }}</h1>
+    <p class="text-gray-400 mt-1">Modify role details and permissions</p>
+</div>
+
+{% if role.is_system %}
+<div class="mb-6 p-4 bg-yellow-900/20 border border-yellow-700 rounded-lg">
+    <div class="flex items-center">
+        <svg class="w-5 h-5 text-yellow-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+        <div>
+            <p class="text-yellow-400 font-medium">System Role</p>
+            <p class="text-yellow-500/80 text-sm">This is a system role. Changes will affect core functionality. Proceed with caution.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<form method="POST" class="max-w-4xl">
+    <div class="bg-dark-800 rounded-lg border border-dark-600 p-6 mb-6">
+        <h2 class="text-lg font-semibold text-gray-100 mb-4">Role Details</h2>
+        
+        <div class="grid gap-4 md:grid-cols-2">
+            <div>
+                <label for="name" class="block text-sm font-medium text-gray-300 mb-2">Role Name *</label>
+                <input type="text" id="name" name="name" required value="{{ role.name }}"
+                    class="w-full px-4 py-2.5 bg-dark-700 border border-dark-500 rounded-lg text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500">
+            </div>
+            
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-300 mb-2">Description</label>
+                <input type="text" id="description" name="description" value="{{ role.description or '' }}"
+                    class="w-full px-4 py-2.5 bg-dark-700 border border-dark-500 rounded-lg text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500">
+            </div>
+        </div>
+    </div>
+    
+    <div class="bg-dark-800 rounded-lg border border-dark-600 p-6 mb-6">
+        <h2 class="text-lg font-semibold text-gray-100 mb-4">Permissions</h2>
+        <p class="text-sm text-gray-400 mb-4">Select the permissions this role should have</p>
+        
+        <div class="space-y-6">
+            {% for category, perms in perm_categories.items() %}
+            <div class="border border-dark-600 rounded-lg p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-medium text-gray-200">{{ category }}</h3>
+                    <label class="flex items-center cursor-pointer">
+                        <input type="checkbox" class="category-toggle sr-only" data-category="{{ category }}">
+                        <span class="text-xs text-blue-400 hover:text-blue-300">Toggle All</span>
+                    </label>
+                </div>
+                
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {% for perm in perms %}
+                    <label class="flex items-start p-3 bg-dark-700 rounded-lg cursor-pointer hover:bg-dark-600 transition-colors">
+                        <input type="checkbox" name="permissions" value="{{ perm.id }}" 
+                            data-category="{{ category }}"
+                            {% if perm in role.permissions %}checked{% endif %}
+                            class="mt-0.5 w-4 h-4 text-blue-500 bg-dark-600 border-dark-400 rounded focus:ring-blue-500 focus:ring-offset-dark-700">
+                        <div class="ml-3">
+                            <span class="text-sm font-medium text-gray-200">{{ perm.name.split('.')[-1]|title|replace('_', ' ') }}</span>
+                            <p class="text-xs text-gray-500">{{ perm.description or perm.name }}</p>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="bg-dark-800 rounded-lg border border-dark-600 p-6 mb-6">
+        <h2 class="text-lg font-semibold text-gray-100 mb-4">Assigned Users</h2>
+        {% if role.users %}
+        <div class="flex flex-wrap gap-2">
+            {% for user in role.users %}
+            <span class="inline-flex items-center px-3 py-1 bg-dark-600 text-gray-300 rounded-full text-sm">
+                {{ user.full_name }}
+            </span>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-gray-500 text-sm">No users assigned to this role</p>
+        {% endif %}
+    </div>
+    
+    <div class="flex gap-4">
+        <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors">
+            Save Changes
+        </button>
+        <a href="{{ url_for('admin.roles') }}" class="px-6 py-2.5 bg-dark-600 hover:bg-dark-500 text-gray-200 font-medium rounded-lg transition-colors">
+            Cancel
+        </a>
+    </div>
+</form>
+
+<script>
+document.querySelectorAll('.category-toggle').forEach(toggle => {
+    toggle.addEventListener('change', function() {
+        const category = this.dataset.category;
+        const checkboxes = document.querySelectorAll(`input[data-category="${category}"]`);
+        const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+        checkboxes.forEach(cb => cb.checked = !allChecked);
+    });
+});
+</script>
+{% endblock %}
